@@ -46,6 +46,8 @@ const NAME_TO_ISO2 = {
   'gabon':'GA','equatorial guinea':'GQ','angola':'AO','zambia':'ZM','zimbabwe':'ZW',
   'mozambique':'MZ','malawi':'MW','madagascar':'MG','botswana':'BW','namibia':'NA',
   'lesotho':'LS','eswatini':'SZ','swaziland':'SZ','mauritius':'MU','seychelles':'SC',
+  'saint lucia':'LC','saint kitts and nevis':'KN','saint vincent and the grenadines':'VC',
+  'côte d\'ivoire':'CI','turkiye':'TR','türkiye':'TR',
   'australia':'AU','new zealand':'NZ','papua new guinea':'PG','fiji':'FJ',
 };
 
@@ -241,17 +243,21 @@ async function handleSubmit() {
     return;
   }
 
+  const resolved = resolveCountry(country);
+  if (!resolved) {
+    msg.innerHTML = `<span class="error">Country "${esc(country)}" not found. Check spelling or try the English name.</span>`;
+    return;
+  }
+
   btn.disabled  = true;
   msg.innerHTML = '<span>Adding…</span>';
-
-  const resolved = resolveCountry(country); // best-effort enrichment; null is fine
 
   try {
     const { error } = await db.from('lines').insert([{
       coordinates,
       country,
-      country_en: resolved?.nameEn ?? null,
-      iso2:       resolved?.iso2 ?? null,
+      country_en: resolved.nameEn,
+      iso2:       resolved.iso2,
       details:    details || null,
       status:     'available',
       lat, lon,

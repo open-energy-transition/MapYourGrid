@@ -4,6 +4,7 @@
   --lp-alt-bg: #f8f9fa;
   --lp-card-bg: #ffffff;
   --lp-border: #dddddd;
+  --lp-border-hover: #cccccc;
   --lp-text: #4a5568;
   --lp-text-muted: #555555;
   --lp-green-dark: #2a6d3c;
@@ -15,6 +16,7 @@
   --lp-alt-bg: var(--md-default-bg-color);
   --lp-card-bg: #2b2f3a;
   --lp-border: #3d4250;
+  --lp-border-hover: #565c6c;
   --lp-text: #c9ced6;
   --lp-text-muted: #aab0ba;
   --lp-green-dark: #7cc48f;
@@ -145,7 +147,7 @@ body {
 
 .btn-secondary:hover {
   background: var(--lp-alt-bg);
-  border-color: var(--lp-border);
+  border-color: var(--lp-border-hover);
 }
 
 .btn-third:hover {
