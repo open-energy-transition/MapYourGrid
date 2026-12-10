@@ -1,0 +1,26 @@
+name: pr-build
+# Builds the site on every pull request so broken pages or config are caught before merge.
+# Deploying stays in ci.yml (push to main only).
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: "pyproject.toml"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.8.17"
+          enable-cache: true
+
+      # shortcut: not --strict, because current config has 3 unrecognised i18n options; add --strict once those are cleaned up
+      - run: uv run mkdocs build
