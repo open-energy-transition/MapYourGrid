@@ -480,7 +480,7 @@ function setupCountryLayer(layer) {
   layer.on("mouseout", () => { hideLabel(); 
     // Restore GFL orange fill rather than the default transparent fill.
     if (layer._isGFL) {
-      layer.setStyle({ color: "#f97316", weight: 2, fillColor: "#fb923c", fillOpacity: 0.15 });
+      layer.setStyle({ color: "#e07000", weight: 2, fillColor: "#ff8c00", fillOpacity: 0.15 });
     } else {
       countriesLayer.resetStyle(layer);
     }
@@ -924,7 +924,7 @@ function syncOverlayFromHash() {
   if (OVERLAY_REGISTRY[key]) openOverlay(key);
 }
 addEventListener('hashchange', syncOverlayFromHash);
-addEventListener('load',       syncOverlayFromHash);
+syncOverlayFromHash();
 
 function renderOverlaySlide() {
   const slide = STATE.overlaySlides[STATE.overlaySlideIdx];
@@ -950,6 +950,7 @@ function overlayNext() {
 function closeOverlay(event) {
   if (event && event.target !== document.getElementById("mapit-overlay")) return;
   document.getElementById("mapit-overlay").classList.add("hidden");
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 
@@ -1102,6 +1103,16 @@ function slugifyForOsmose(name) {
   return s.replace(/_+/g, "_").replace(/^_|_$/, "").toLowerCase();
 }
 
+// Osmose country/region tokens, fetched once. null if the request fails (then regions are tried as before).
+let osmoseCountriesPromise = null;
+function getOsmoseCountries() {
+  osmoseCountriesPromise ??= fetch("https://osmose.openstreetmap.fr/api/0.3/countries")
+    .then(r => r.ok ? r.json() : null)
+    .then(d => d?.countries ?? null)
+    .catch(() => null);
+  return osmoseCountriesPromise;
+}
+
 // USes osmose API to fetch the issues based on certain classes (power), and location
 async function fetchOsmoseAndDownload(countryName, regionName) {
   const sel = document.getElementById("osmoseIssue");
@@ -1109,7 +1120,9 @@ async function fetchOsmoseAndDownload(countryName, regionName) {
   const [item, cls] = sel.value.split(":");
   const countryToken = getOverride(countryName, "osmoseCountries") || slugifyForOsmose(countryName);
   let base = countryToken;
-  if (regionName) {
+  const osmoseCountries = await getOsmoseCountries();
+  // Osmose only has region tokens for some countries (e.g. France, Brazil); others are country-wide only.
+  if (regionName && (!osmoseCountries || osmoseCountries.some(c => c.startsWith(countryToken + "_")))) {
     base = countryToken + "_" + (getOverride(regionName, "osmoseRegions") || slugifyForOsmose(regionName));
   }
   if (!base.endsWith("*")) base += "*";
