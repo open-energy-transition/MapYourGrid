@@ -54,7 +54,8 @@ const NAME_TO_ISO2 = {
 /** Returns the flag CDN URL, preferring the stored iso2, falling back to name lookup. */
 function flagUrl(line) {
   const code = line.iso2 || NAME_TO_ISO2[(line.country || '').toLowerCase()];
-  return `https://flagcdn.com/24x18/${(code || 'un').toLowerCase()}.png`;
+  // iso2 comes from the public DB (anyone can insert), so only accept two letters before it goes into HTML.
+  return `https://flagcdn.com/24x18/${/^[a-z]{2}$/i.test(code) ? code.toLowerCase() : 'un'}.png`;
 }
 
 // ── Country resolution ───────────────────────────────────────────────────────

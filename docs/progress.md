@@ -312,7 +312,7 @@ Our work improves access to high-quality data on power generation and transmissi
       editsBar.style.width   = Math.min(100, edits / EDITS_GOAL        * 100) + '%';
 
       // cache
-      localStorage.setItem('Combined-ohsome', JSON.stringify({
+      localStorage.setItem('MapYourGrid-ohsome', JSON.stringify({
         users,
         edits,
         ts: Date.now()
@@ -518,15 +518,7 @@ async function loadSubstationCount() {
       updateOhsome();
     }
 
-    // try Towers cache
-    const tCache = attemptCacheLoad('MapYourGrid-towers', oneHour);
-    if (tCache) {
-      document.getElementById('tower-count').textContent = tCache.count.toLocaleString('en-US');
-      document.getElementById('tower-bar').style.width   = Math.min(100, tCache.count / TOWER_GOAL * 100) + '%';
-      document.getElementById('tower-updated').textContent = `Last updated: ${new Date(tCache.updated).toLocaleString()}`; // Populate updated from cache
-    } else {
-      loadTowerCount();
-    }
+    loadTowerCount();
 
     loadLineLength();
     loadPlantCapacity();
@@ -552,7 +544,6 @@ async function loadSubstationCount() {
     if (btn) {
       btn.addEventListener('click', () => {
         localStorage.removeItem('MapYourGrid-ohsome');
-        localStorage.removeItem('MapYourGrid-towers');
         localStorage.removeItem('MapYourGrid-line-length');
         localStorage.removeItem('MapYourGrid-community-stats'); // Clear community stats cache
         updateOhsome();
@@ -617,7 +608,7 @@ Want to calculate your own progress? Check out this [web interface](https://open
                   tableHtml += `
                       <tr>
                           <td>${rank}</td>
-                          <td>${username}</td>
+                          <td>${String(username).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</td>
                           <td>${towers.toLocaleString()}</td>
                       </tr>
                   `;

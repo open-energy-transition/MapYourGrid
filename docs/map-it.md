@@ -458,7 +458,7 @@ map.on("zoomend", () => {
 
 // Fetch countries geojson layer
 function loadCountries() {
-  return fetch("../data/countries.geojson")
+  return fetch("/data/countries.geojson")
     .then(r => r.json())
     .then(data => {
       countriesLayer.addData(data);
@@ -525,7 +525,7 @@ function applyGFLStyles() {
 async function loadRegionsOnce() {
   if (STATE.regionsLoaded) return;
   try {
-    const resp = await fetch("../data/regionsv2.geojson");
+    const resp = await fetch("/data/regionsv2.geojson");
     const data = await resp.json();
     regionsLayer.addData(data);
     regionsLayer.eachLayer(setupRegionLayer);
@@ -555,7 +555,7 @@ let powerLowFetching = false;
 async function loadPowerLinesHigh() {
   if (powerHighLayer) return;
   try {
-    const data = await fetch("../data/power_lines_high.geojson").then(r => r.json());
+    const data = await fetch("/data/power_lines_high.geojson").then(r => r.json());
     powerHighLayer = L.geoJSON(data, {
       interactive: false,
       renderer: L.canvas({ padding: 0.5 }),
@@ -575,7 +575,7 @@ async function showPowerLinesLow() {
   if (powerLowFetching) return;
   powerLowFetching = true;
   try {
-    const data = await fetch("../data/power_lines_low.geojson").then(r => r.json());
+    const data = await fetch("/data/power_lines_low.geojson").then(r => r.json());
     powerLowLayer = L.geoJSON(data, {
       interactive: false,
       renderer: L.canvas({ padding: 0.5 }),
