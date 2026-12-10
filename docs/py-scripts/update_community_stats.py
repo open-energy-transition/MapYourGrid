@@ -17,6 +17,18 @@ TEAM_MEMBERS = {
 HASHTAG = "mapyourgrid"
 STATS_FILE = "docs/data/community-stats.json"
 KM_PER_TOWER = 0.317  # Constant for line length estimation
+OSMCHA_TIME = "%Y-%m-%d %H:%M:%S"  # UTC; OSMCha date__gte/date__lte take full datetimes
+
+
+def window_start(previous_stats, end_date):
+    """Where an incremental run starts: exactly where the last run stopped, so no edits are counted twice or skipped."""
+    if previous_stats.get("countedUntil"):
+        # OSMCha date__gte/__lte are both inclusive, so skip the boundary second the last run already counted.
+        return datetime.strptime(previous_stats["countedUntil"], OSMCHA_TIME) + timedelta(seconds=1)
+    if previous_stats.get("updated"):
+        # Older files have no countedUntil. Those runs passed date__lte=<day of "updated"> (midnight).
+        return datetime.strptime(previous_stats["updated"][:10], "%Y-%m-%d")
+    return end_date - timedelta(days=7)
 
 class CommunityStatsAnalyzer:
     def __init__(self, osmcha_token):
@@ -38,7 +50,7 @@ class CommunityStatsAnalyzer:
             params['page'] = page
             try:
                 print(f"Fetching page {page} of changesets from OSMCha...")
-                response = requests.get(url, params=params, headers=self.headers)
+                response = requests.get(url, params=params, headers=self.headers, timeout=60)
                 response.raise_for_status()
                 data = response.json()
                 features = data.get('features', [])
@@ -122,7 +134,7 @@ def main(mode, start_date_str):
 
     analyzer = CommunityStatsAnalyzer(osmcha_token)
 
-    end_date = datetime.utcnow()
+    end_date = datetime.utcnow().replace(microsecond=0)
     if mode == 'initial':
         start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
         # Initialize stats from scratch
@@ -132,8 +144,7 @@ def main(mode, start_date_str):
             "users": {},
             "updated": ""
         }
-    else: # weekly mode. Set to 2 days, but then will be updated to 7 days
-        start_date = end_date - timedelta(days=7)
+    else: # weekly (incremental) mode: continue from where the last run stopped
         # Load previous stats to update them
         try:
             with open(STATS_FILE, 'r') as f:
@@ -142,12 +153,18 @@ def main(mode, start_date_str):
         except FileNotFoundError:
             print("Warning: Stats file not found. Starting from zero.")
             previous_stats = {"towerCount": 0, "lengthKm": 0, "users": {}}
+        start_date = window_start(previous_stats, end_date)
+
+    if start_date >= end_date:
+        print("Stats are already up to date. Nothing to do.")
+        return
+    print(f"Counting changesets from {start_date.strftime(OSMCHA_TIME)} to {end_date.strftime(OSMCHA_TIME)} UTC")
 
     # Fetch changesets from the last week (or initial period)
     try:
         changesets = analyzer.get_changesets_by_hashtag(
-            start_date.strftime("%Y-%m-%d"), 
-            end_date.strftime("%Y-%m-%d")
+            start_date.strftime(OSMCHA_TIME),
+            end_date.strftime(OSMCHA_TIME)
         )
         # Calculate stats for the new period
         community_users, new_tower_count = analyzer.calculate_community_stats(changesets)
@@ -165,7 +182,8 @@ def main(mode, start_date_str):
         "towerCount": previous_stats.get("towerCount", 0) + new_tower_count,
         "lengthKm": previous_stats.get("lengthKm", 0) + new_line_length,
         "users": previous_stats.get("users", {}),
-        "updated": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+        "updated": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "countedUntil": end_date.strftime(OSMCHA_TIME)
     }
     # Update user-specific counts
     for user, count in community_users.items():
